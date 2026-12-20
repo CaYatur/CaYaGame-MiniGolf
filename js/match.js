@@ -105,6 +105,14 @@
     this.rev++;
   };
 
+  /** Ayrılan oyuncu aynı kimlikle geri gelirse sonraki delikten oyuna döner. */
+  Match.prototype.rejoinPlayer = function (pid) {
+    var p = this.byId(pid); if (!p || !p.left || this.phase === 'end') return false;
+    p.left = false;
+    this.rev++;
+    return true;
+  };
+
   Match.prototype.nextHole = function () {
     if (this.holeIdx + 1 < this.holes.length) { this.startHole(this.holeIdx + 1); return true; }
     this.phase = 'end'; this.rev++;

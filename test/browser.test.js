@@ -245,3 +245,91 @@ test('gerçek SDK ile iki sekme: oda, sırayla vuruş, host ayrılınca devam', 
     assert.equal(errText(A), ''); assert.equal(errText(B), '');
   } finally { A.dispose(); B.dispose(); }
 });
+
+test('SDK 1.0.3, Bildir düğmesi (oda ve maç içi) ve sekme değiştirme/dönüş sonrası oynanabilirlik', { skip: !hasSdk && 'sdk/v1/cayagame.js yok' }, async () => {
+  const A = await boot({ sdk: SDK, lang: 'tr' });
+  const B = await boot({ sdk: SDK, lang: 'en-US' });
+  try {
+    assert.equal(A.window.CaYaGame.version, '1.0.3');
+    assert.equal(typeof A.window.CaYaGame.rooms.report, 'function');
+    A.$('name-input').value = 'Ayşe'; A.click('name-save');
+    B.$('name-input').value = 'Bora'; B.click('name-save');
+    await sleep(30);
+    A.document.querySelector('[data-go="online"]').click(); await sleep(400);
+    B.document.querySelector('[data-go="online"]').click(); await sleep(2300);
+    A.frame(3); B.frame(3);
+
+    // Oda listesinde hem oda sahibi hem misafir yalnız öteki oyuncuda Bildir/Report düğmesini görür
+    const aBtns = A.$('room-players').querySelectorAll('.report-btn');
+    const bBtns = B.$('room-players').querySelectorAll('.report-btn');
+    assert.equal(aBtns.length, 1, 'host yalnız misafiri bildirebilmeli');
+    assert.equal(bBtns.length, 1, 'misafir yalnız hostu bildirebilmeli');
+    assert.equal(aBtns[0].textContent, 'Bildir');
+    assert.equal(bBtns[0].textContent, 'Report');
+
+    // rooms.report(playerId) note verilmeden çağrılır; hata ve iptal güvenle yönetilir
+    const callsA = [];
+    const origReportA = A.window.CaYaGame.rooms.report;
+    A.window.CaYaGame.rooms.report = function () { callsA.push(Array.prototype.slice.call(arguments)); return Promise.resolve({ ok: true }); };
+    aBtns[0].click();
+    await sleep(10);
+    assert.equal(callsA.length, 1);
+    assert.equal(callsA[0].length, 1, 'note parametresi geçilmemeli');
+    assert.equal(callsA[0][0], B.window.CaYaGame.rooms.me);
+
+    // İptal (CANCELLED) hata tostu çıkarmaz, gerçek hata güvenle yakalanır
+    A.window.CaYaGame.rooms.report = function () { return Promise.reject(Object.assign(new Error('CANCELLED'), { code: 'CANCELLED' })); };
+    aBtns[0].click(); await sleep(10);
+    A.window.CaYaGame.rooms.report = function () { return Promise.reject(new Error('NETWORK')); };
+    aBtns[0].click(); await sleep(10);
+    assert.equal(A.$('toast').textContent, 'Bildirim gönderilemedi.');
+    A.window.CaYaGame.rooms.report = origReportA;
+
+    // Maçı başlat
+    A.click('room-start');
+    for (let i = 0; i < 20; i++) { A.frame(2); B.frame(2); await sleep(15); }
+    assert.equal(A.$('hud').hidden, false);
+    assert.equal(B.$('hud').hidden, false);
+
+    // Maç içi HUD oyuncu listesinde de Bildir/Report düğmesi var (kendi dışında)
+    assert.equal(A.$('hud-players').querySelectorAll('.report-btn').length, 1);
+    assert.equal(B.$('hud-players').querySelectorAll('.report-btn').length, 1);
+
+    // Sekme değiştirme hatası senaryosu:
+    // Host (A) vurur -> Misafir (B) uçuşu başlatır -> Misafir başka sekmeye geçer (frame çalışmaz)
+    // -> Host'ta vuruş biter ve durum güncellenir (sıra Misafir B'ye geçer) -> Misafir geri döner
+    assert.equal(mg(A).net.myTurn(), true);
+    assert.equal(mg(A).input.enabled, true);
+    A.mouse('mousedown', 700, 400); A.mouse('mousemove', 560, 400); A.mouse('mouseup', 560, 400);
+    await sleep(40); A.frame(2); B.frame(2);
+    assert.ok(mg(B).S.flight, 'B sekmesinde uçuş başlamış olmalı');
+
+    // B başka sekmeye geçer (hidden = true) ve kareler ilerlemez
+    B.document.hidden = true;
+    B.document.dispatch('visibilitychange');
+
+    // Yalnız Host (A) kare ilerletir; vuruş biter ve yeni durum B'ye ulaşır
+    for (let i = 0; i < 150 && mg(A).S.flight; i++) { A.frame(10); await sleep(2); }
+    await sleep(120); A.frame(2);
+
+    // Misafir (B) sekmeye geri döner
+    B.document.hidden = false;
+    B.document.dispatch('visibilitychange');
+    await sleep(80); A.frame(2); B.frame(2);
+
+    assert.equal(mg(B).net.myTurn(), true, 'geri dönünce sıra B de olmalı');
+    assert.equal(mg(B).input.enabled, true, 'geri dönünce B girişi etkin olmalı');
+
+    // B fare ile sürükleyip bırakarak gerçekten topuna vurabilmeli!
+    B.mouse('mousedown', 700, 400); B.mouse('mousemove', 560, 400); B.mouse('mouseup', 560, 400);
+    assert.ok(mg(B).S.flight, 'B geri döndükten sonra fareyle topa vurabilmeli');
+
+    // B vurduktan hemen sonra tekrar başka sekmeye geçerse vuruş hızlıca tamamlanıp hosta gider
+    B.document.hidden = true;
+    B.document.dispatch('visibilitychange');
+    await sleep(120); A.frame(5);
+    assert.equal(mg(A).S.match.byId(B.window.CaYaGame.rooms.me).strokes, 1, 'arka plana geçince B vuruşu kaybolmamalı');
+    assert.equal(mg(A).net.myTurn(), true, 'sıra tekrar hosta geçmeli');
+    assert.equal(errText(A), ''); assert.equal(errText(B), '');
+  } finally { A.dispose(); B.dispose(); }
+});

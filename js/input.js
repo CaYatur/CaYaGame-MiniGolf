@@ -50,6 +50,9 @@
       if (/^Arrow/.test(e.code)) { self.kbAim = true; if (e.preventDefault) e.preventDefault(); if (self.hooks.aim) self.hooks.aim(self.aimInfo()); }
     });
     doc.addEventListener('keyup', function (e) { self.keys[e.code] = false; });
+    canvas.addEventListener('pointercancel', function () { self.cancel(); });
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) { self.keys = {}; self.cancel(); } });
+    if (root.addEventListener) root.addEventListener('blur', function () { self.keys = {}; self.cancel(); });
   }
 
   Input.prototype.aimInfo = function () { return { angle: this.angle, power: this.power, pull: this.drag ? U.len(this.drag.cx - this.drag.x, this.drag.cy - this.drag.y) / (this.r.view.s || 1) : 0, keyboard: this.kbAim }; };

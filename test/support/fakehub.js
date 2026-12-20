@@ -61,6 +61,18 @@ function makeHub() {
     hub.broadcast('player-leave', { id });
     if (hub.hostId === id) { hub.hostId = hub.players.length ? hub.players[0].id : null; hub.broadcast('host', hub.hostId); }
   };
+  hub.disconnect = function (id) {
+    const p = hub.players.find((x) => x.id === id);
+    if (!p) return;
+    p.connected = false;
+    hub.broadcast('player-update', Object.assign({}, p));
+  };
+  hub.reconnect = function (id) {
+    const p = hub.players.find((x) => x.id === id);
+    if (!p) return;
+    p.connected = true;
+    hub.broadcast('player-update', Object.assign({}, p));
+  };
   return hub;
 }
 

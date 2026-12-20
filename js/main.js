@@ -282,16 +282,26 @@
   function beginTurn() {
     if (!S || !S.match) return;
     var m = S.match;
-    input.disable();
-    if (m.phase === 'end') { endRound(); return; }
-    if (m.phase === 'hole-end') { holeEnd(); return; }
-    var p = m.current(); if (!p) return;
+    if (m.phase === 'end') { input.disable(); S.turnKey = null; endRound(); return; }
+    if (m.phase === 'hole-end') { input.disable(); S.turnKey = null; holeEnd(); return; }
+    var p = m.current(); if (!p) { input.disable(); S.turnKey = null; return; }
     renderHud();
-    if (S.flight) return;
+    if (S.flight) { input.disable(); return; }
     if (S.kind === 'online') {
-      if (net && net.myTurn()) { input.enable(defaultAngle(p)); sound.play('turn'); vibrate(30); }
+      if (net && net.myTurn()) {
+        var key = m.holeIdx + ':' + m.shotNo + ':' + p.id;
+        if (!input.enabled || S.turnKey !== key) {
+          S.turnKey = key;
+          input.enable(defaultAngle(p));
+          sound.play('turn'); vibrate(30);
+        }
+      } else {
+        S.turnKey = null;
+        input.disable();
+      }
       return;
     }
+    input.disable();
     if (p.kind === 'cpu') { S.cpu = { wait: 0.7 + S.rnd() * 0.5, plan: null }; return; }
     input.enable(defaultAngle(p));
     if (S.kind === 'local' && m.active().filter(function (q) { return q.kind === 'human'; }).length > 1) sound.play('turn');
@@ -380,9 +390,14 @@
     if (S.kind === 'online') {
       S.flight = null;
       // host'un yeni durumu gelene kadar top durduğu yerde görünsün
-      S.hold = { pid: f.shot.pid, n: f.shot.n, x: res.result === 'rest' ? res.x : f.shot.from.x, y: res.result === 'rest' ? res.y : f.shot.from.y, gone: res.result === 'sunk' };
+      S.hold = { pid: f.shot.pid, h: f.shot.h, n: f.shot.n, x: res.result === 'rest' ? res.x : f.shot.from.x, y: res.result === 'rest' ? res.y : f.shot.from.y, gone: res.result === 'sunk' };
       S.pendingFx = { pid: f.shot.pid, res: res };
       if (f.own && net) net.report(f.shot, res);
+      // Durum güncellemesi uçuş bitmeden (ör. sekme arka plandayken) geldiyse sırayı hemen devral
+      if (S.match && (S.match.holeIdx !== f.shot.h || S.match.shotNo !== f.shot.n || S.match.phase !== 'play')) {
+        S.hold = null;
+        beginTurn();
+      }
       return;
     }
     S.flight = null;
@@ -466,11 +481,15 @@
     m.players.forEach(function (p) {
       var d = m.total(p) - m.parOf(p);
       var hasScore = m.parOf(p) > 0;
-      var chip = el('div', { class: 'chip' + (cur === p && m.phase === 'play' ? ' turn' : '') + (p.done && !p.left ? ' done' : '') + (p.left ? ' left' : '') }, [
+      var onlineDc = S.kind === 'online' && net && !p.left && !net.isConnected(p.id);
+      var canReport = S.kind === 'online' && net && p.id !== G.rooms.me && typeof G.rooms.report === 'function';
+      var pname = p.name || t('guest');
+      var chip = el('div', { class: 'chip' + (cur === p && m.phase === 'play' ? ' turn' : '') + (p.done && !p.left ? ' done' : '') + (p.left ? ' left' : '') + (onlineDc ? ' dc' : '') }, [
         el('span', { class: 'me-ball', style: { background: ballColor(p.ball) } }),
-        el('span', { text: p.name || t('guest') }),
-        el('em', { text: p.left ? t('hud.left') : p.done ? t('hud.done') : t('hud.strokes', { n: p.strokes }) }),
+        el('span', { text: pname }),
+        el('em', { text: p.left ? t('hud.left') : onlineDc ? t('hud.disconnected') : p.done ? t('hud.done') : t('hud.strokes', { n: p.strokes }) }),
         hasScore && S.kind !== 'practice' ? el('b', { class: 'vs ' + (d < 0 ? 'neg' : d > 0 ? 'pos' : ''), text: vsPar(d) }) : null,
+        canReport ? el('button', { type: 'button', class: 'report-btn', 'aria-label': t('room.reportPlayer', { name: pname }), title: t('room.reportPlayer', { name: pname }), text: t('room.report'), onclick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); reportPlayer(p.id); } }) : null,
       ]);
       box.appendChild(chip);
     });
@@ -604,11 +623,14 @@
     saveProfile();
     st.forEach(function (p, i) {
       var d = m.total(p) - m.parOf(p);
+      var canReport = S.kind === 'online' && net && p.id !== G.rooms.me && typeof G.rooms.report === 'function';
+      var pname = p.name || t('guest');
       ol.appendChild(el('li', {}, [
         el('span', { class: 'rank', text: String(i + 1) }), el('span', { class: 'me-ball', style: { background: ballColor(p.ball) } }),
-        el('span', { class: 'nm', text: (p.name || t('guest')) + (p.left ? ' · ' + t('hud.left') : '') }),
+        el('span', { class: 'nm', text: pname + (p.left ? ' · ' + t('hud.left') : '') }),
         newBest && meP && p.id === meP.id ? el('span', { class: 'badge', text: t('results.newBest') }) : null,
         el('b', { text: m.total(p) + ' (' + vsPar(d) + ')' }),
+        canReport ? el('button', { type: 'button', class: 'btn small ghost report-btn', 'aria-label': t('room.reportPlayer', { name: pname }), text: t('room.report'), onclick: function () { reportPlayer(p.id); } }) : null,
       ]));
     });
     var un = $('res-unlocked'); clear(un);
@@ -808,7 +830,7 @@
     var m = S.match; var H = S.H; fr.t = S.clock;
     var cur = m.current(); var flying = S.flight;
     var showNames = settings.names && m.players.length > 1;
-    var hold = S.hold && S.hold.n === m.shotNo ? S.hold : null;
+    var hold = S.hold && S.hold.n === m.shotNo && (S.hold.h === undefined || S.hold.h === m.holeIdx) ? S.hold : null;
     m.players.forEach(function (p) {
       if (p.left || !p.pos) return;
       if (flying && flying.shot.pid === p.id) return;
@@ -925,9 +947,41 @@
       else { await G.rooms.openLobby(); if (G.rooms.inRoom && !net) enterRoom(); }
     } catch (e) { toast(t('toast.offline')); }
   }
-  G.on('room', function () { if (!net) enterRoom(); });
+  function reportPlayer(playerId) {
+    if (!playerId || playerId === G.rooms.me || !G.rooms || typeof G.rooms.report !== 'function') return;
+    G.rooms.report(playerId).catch(function (e) {
+      if (e && (e.code === 'CANCELLED' || e.code === 'CANCELED')) return;
+      toast(t('room.reportError'));
+    });
+  }
+
+  function fastForwardOwnFlight() {
+    if (!S || S.kind !== 'online' || !S.flight || !S.flight.own) return;
+    var sim = S.flight.sim;
+    for (var i = 0; i < 6000 && (sim.state === 'rolling' || sim.state === 'transit'); i++) sim.step();
+    S.clock = sim.t;
+    finishFlight();
+  }
+
+  function onReturnToPage() {
+    if (!net) return;
+    if (S && S.kind === 'online' && S.flight && S.match) {
+      var sh = S.flight.shot;
+      if (S.match.holeIdx !== sh.h || S.match.shotNo !== sh.n || S.match.phase !== 'play') {
+        S.flight = null;
+        S.hold = null;
+      }
+    }
+    net.resync();
+    if (S && S.kind === 'online' && !S.flight) beginTurn();
+  }
+
+  G.on('room', function () { if (!net) enterRoom(); else net.resync(); });
   G.on('room-closed', function () { if (net) { toast(t('toast.roomClosed')); disposeNet(); S = null; overlay('hud', false); show('menu'); } });
   G.on('kicked', function () { if (net) { toast(t('toast.kicked')); disposeNet(); S = null; overlay('hud', false); show('menu'); } });
+  G.on('resume', function () { onReturnToPage(); });
+  G.on('visibility', function (d) { if (d && d.hidden) fastForwardOwnFlight(); else onReturnToPage(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) fastForwardOwnFlight(); else onReturnToPage(); });
 
   function disposeNet() { if (net) net.dispose(); net = null; }
   function enterRoom() {
@@ -936,10 +990,12 @@
     net = new MG.Net(G, {
       match: function (m) { onNetMatch(m); },
       cfg: function () { if (current === 'room') renderRoom(); },
-      players: function () { if (current === 'room') renderRoom(); },
+      players: function () { if (current === 'room') renderRoom(); if (S && S.kind === 'online') renderHud(); },
       shot: function (msg) { if (S && S.kind === 'online' && S.H && !S.flight) launch(msg, false); },
       remoteResult: function () { /* durum host'tan gelir */ },
       host: function (isHost) { if (isHost && S && S.kind === 'online') toast(t('toast.hostLeft', { name: displayName() })); if (current === 'room') renderRoom(); },
+      disconnect: function (p) { if (S && S.kind === 'online' && p && p.id !== G.rooms.me) toast(t('toast.playerDisconnected', { name: p.name || t('guest') })); },
+      reconnect: function (p) { if (S && S.kind === 'online' && p && p.id !== G.rooms.me) toast(t('toast.playerReconnected', { name: p.name || t('guest') })); },
       timeout: function (p) { toast(t('toast.timeout', { name: p.name })); },
       result: function (info, msg) { if (S && S.kind === 'online' && info) { afterResult(info, (S.pendingFx && S.pendingFx.pid === info.pid ? S.pendingFx.res : null) || { result: msg.result, bounces: msg.bounces }, null); S.pendingFx = null; } },
       emote: function (from, e) { var p = S && S.match && S.match.byId(from); toast((p ? p.name : '') + ' ' + e); },
@@ -961,6 +1017,13 @@
       $('practice-btns').hidden = true; renderEmotes();
     }
     var prev = S.match; S.match = m;
+    // Arka planda donmuş eski bir uçuş, yetkili durum ilerlediyse sırayı kilitlemesin
+    if (S.flight && (m.holeIdx !== S.flight.shot.h || m.shotNo !== S.flight.shot.n || m.phase !== 'play')) {
+      S.flight = null;
+    }
+    if (S.hold && (m.holeIdx !== S.hold.h || m.shotNo !== S.hold.n || m.phase !== 'play')) {
+      S.hold = null;
+    }
     if (m.phase === 'end') { if (!S.ended) { overlay('hole-end', false); endRound(); } return; }
     if (S.holeLoaded !== m.holeIdx) { loadHole(); return; }
     // sonuç çağrıları: önceki duruma göre ne değişti
@@ -994,12 +1057,16 @@
     var players = G.rooms.players; var host = G.rooms.hostId;
     players.forEach(function (p) {
       var ps = net.playerState(p.id);
+      var dc = p.connected === false;
+      var pname = p.name || t('guest');
+      var canReport = p.id !== G.rooms.me && typeof G.rooms.report === 'function';
       ul.appendChild(el('li', {}, [
         el('span', { class: 'me-ball', style: { background: ballColor(ps.ball || 'white') } }),
         el('img', { src: p.avatar || DEFAULT_AVATAR, alt: '', width: 28, height: 28 }),
-        el('span', { class: 'nm', text: (p.name || t('guest')) + (p.id === G.rooms.me ? ' (' + t('you') + ')' : '') }),
+        el('span', { class: 'nm', text: pname + (p.id === G.rooms.me ? ' (' + t('you') + ')' : '') }),
         p.id === host ? el('span', { class: 'tag', text: t('room.host') }) : null,
-        el('span', { class: ps.ready || p.id === host ? 'ready' : 'tag', text: ps.ready || p.id === host ? t('room.ready') : t('room.notReady') }),
+        dc ? el('span', { class: 'dc', text: t('room.disconnected') }) : el('span', { class: ps.ready || p.id === host ? 'ready' : 'tag', text: ps.ready || p.id === host ? t('room.ready') : t('room.notReady') }),
+        canReport ? el('button', { type: 'button', class: 'btn small ghost report-btn', 'aria-label': t('room.reportPlayer', { name: pname }), text: t('room.report'), onclick: function () { reportPlayer(p.id); } }) : null,
       ]));
     });
     var isHost = net.isHost; var cfg = net.cfg || { kind: 'course', course: 'meadow' };
@@ -1038,6 +1105,6 @@
   G.ready();
 
   // testler için küçük bir kapı
-  window.__mg = { get S() { return S; }, get net() { return net; }, get demo() { return demo; }, profile: profile, settings: settings, unlocked: unlocked, startPractice: startPractice, startLocal: startLocal, endRound: endRound,
+  window.__mg = { get S() { return S; }, get net() { return net; }, get demo() { return demo; }, get input() { return input; }, profile: profile, settings: settings, unlocked: unlocked, startPractice: startPractice, startLocal: startLocal, endRound: endRound,
     shoot: function (a, p, t0) { if (S && t0 != null) S.clock = t0; onShoot(a, p); } };
 })();

@@ -129,7 +129,8 @@
     "even": "E",
     "done": "Bitti",
     "left": "Ayrıldı",
-    "maxStrokes": "{n} vuruşta alındı"
+    "maxStrokes": "{n} vuruşta alındı",
+    "disconnected": "Bağlantı koptu"
   },
   "score": {
     "ace": "Tek vuruş!",
@@ -233,22 +234,70 @@
     "aces": "Tek vuruş sayısı"
   },
   "ach": {
-    "first-hole": { "name": "İlk delik", "desc": "Bir deliği bitir." },
-    "ace": { "name": "Tek vuruş", "desc": "Topu ilk vuruşta deliğe sok." },
-    "eagle": { "name": "Kartal gözü", "desc": "Bir deliği par'ın 2 altında bitir." },
-    "under-par": { "name": "Par altı", "desc": "Bir parkurun tamamını par'ın altında bitir." },
-    "dry-feet": { "name": "Kuru ayak", "desc": "Bir parkurun tamamını hiç suya düşmeden bitir." },
-    "bank-ace": { "name": "Bilardo", "desc": "En az iki duvardan sekip tek vuruşta deliğe gir." },
-    "miller": { "name": "Değirmenci", "desc": "Yel değirmeni olan bir delikte tek vuruş yap." },
-    "teleport": { "name": "Işınla beni", "desc": "Bir ışınlayıcı kullan." },
-    "all-courses": { "name": "Dört mevsim", "desc": "Dört parkuru da bitir." },
-    "grand-tour": { "name": "Büyük tur", "desc": "36 deliğin hepsini bir seferde bitir." },
-    "daily": { "name": "Her gün golf", "desc": "Bir günlük meydan okumayı bitir." },
-    "beat-cpu": { "name": "Makineyi yen", "desc": "Zor bilgisayar rakibe karşı kazan." },
-    "party": { "name": "Kanepe turnuvası", "desc": "Aynı cihazda en az 3 kişiyle bir tur bitir." },
-    "online-win": { "name": "Çevrimiçi şampiyon", "desc": "Çevrimiçi bir turu kazan." },
-    "perfect": { "name": "Kusursuz", "desc": "Bir parkurun her deliğini par ya da daha iyisiyle bitir." },
-    "aces-10": { "name": "As koleksiyoncusu", "desc": "Toplam 10 tek vuruş yap." }
+    "first-hole": {
+      "name": "İlk delik",
+      "desc": "Bir deliği bitir."
+    },
+    "ace": {
+      "name": "Tek vuruş",
+      "desc": "Topu ilk vuruşta deliğe sok."
+    },
+    "eagle": {
+      "name": "Kartal gözü",
+      "desc": "Bir deliği par'ın 2 altında bitir."
+    },
+    "under-par": {
+      "name": "Par altı",
+      "desc": "Bir parkurun tamamını par'ın altında bitir."
+    },
+    "dry-feet": {
+      "name": "Kuru ayak",
+      "desc": "Bir parkurun tamamını hiç suya düşmeden bitir."
+    },
+    "bank-ace": {
+      "name": "Bilardo",
+      "desc": "En az iki duvardan sekip tek vuruşta deliğe gir."
+    },
+    "miller": {
+      "name": "Değirmenci",
+      "desc": "Yel değirmeni olan bir delikte tek vuruş yap."
+    },
+    "teleport": {
+      "name": "Işınla beni",
+      "desc": "Bir ışınlayıcı kullan."
+    },
+    "all-courses": {
+      "name": "Dört mevsim",
+      "desc": "Dört parkuru da bitir."
+    },
+    "grand-tour": {
+      "name": "Büyük tur",
+      "desc": "36 deliğin hepsini bir seferde bitir."
+    },
+    "daily": {
+      "name": "Her gün golf",
+      "desc": "Bir günlük meydan okumayı bitir."
+    },
+    "beat-cpu": {
+      "name": "Makineyi yen",
+      "desc": "Zor bilgisayar rakibe karşı kazan."
+    },
+    "party": {
+      "name": "Kanepe turnuvası",
+      "desc": "Aynı cihazda en az 3 kişiyle bir tur bitir."
+    },
+    "online-win": {
+      "name": "Çevrimiçi şampiyon",
+      "desc": "Çevrimiçi bir turu kazan."
+    },
+    "perfect": {
+      "name": "Kusursuz",
+      "desc": "Bir parkurun her deliğini par ya da daha iyisiyle bitir."
+    },
+    "aces-10": {
+      "name": "As koleksiyoncusu",
+      "desc": "Toplam 10 tek vuruş yap."
+    }
   },
   "balls": {
     "white": "Klasik",
@@ -311,7 +360,11 @@
     "settings": "Tur",
     "ball": "Top",
     "inMatch": "Tur sürüyor. İzleyebilir, sonraki tura katılabilirsin.",
-    "nameFirst": "Önce adını yaz."
+    "nameFirst": "Önce adını yaz.",
+    "report": "Bildir",
+    "reportPlayer": "{name} oyuncusunu bildir",
+    "reportError": "Bildirim gönderilemedi.",
+    "disconnected": "Bağlantı koptu"
   },
   "emote": {
     "title": "Tezahürat"
@@ -327,6 +380,8 @@
     "playerLeft": "{name} turdan ayrıldı.",
     "timeout": "{name} süreyi doldurdu: +1 vuruş",
     "ballLocked": "Önce bu topu aç.",
-    "newBall": "Yeni top açıldı: {name}"
+    "newBall": "Yeni top açıldı: {name}",
+    "playerDisconnected": "{name} bağlantısı koptu.",
+    "playerReconnected": "{name} yeniden bağlandı."
   }
 }

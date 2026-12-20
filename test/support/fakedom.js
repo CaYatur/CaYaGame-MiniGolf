@@ -169,6 +169,7 @@ class Document {
   querySelectorAll(s) { return this.documentElement.querySelectorAll(s); }
   querySelector(s) { return this.documentElement.querySelector(s); }
   addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); }
+  dispatch(ev, obj = {}) { (this.listeners[ev] || []).slice().forEach((f) => f(obj)); }
   removeEventListener() {}
   contains(n) { while (n) { if (n === this.documentElement) return true; n = n.parentNode; } return false; }
 }

@@ -196,6 +196,12 @@ input[type=range] { width: min(240px, 50vw); accent-color: var(--accent); }
 .room-players li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,.05); border-radius: 12px; }
 .room-players img { border-radius: 50%; } .room-players .nm { flex: 1; } .room-players .tag { font-size: 12px; color: var(--muted); }
 .room-players .ready { color: #86efac; font-weight: 600; font-size: 13px; }
+.room-players .dc { color: #fca5a5; font-size: 12px; font-weight: 600; }
+.report-btn { padding: 4px 10px; font-size: 12px; border-radius: 999px; color: var(--muted); border-color: var(--line); }
+.report-btn:hover, .report-btn:focus-visible { color: #fca5a5; border-color: rgba(248,113,113,.55); }
+.chip.dc { opacity: .65; border-color: rgba(248,113,113,.45); }
+.chip .report-btn { pointer-events: auto; padding: 2px 7px; font-size: 11px; margin-left: 2px; background: rgba(255,255,255,.06); border: 1px solid var(--line); cursor: pointer; }
+.res-list .report-btn { margin-left: 6px; }
 
 .toast { position: absolute; left: 50%; bottom: calc(70px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: rgba(4,12,10,.92); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s, transform .2s; z-index: 50; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

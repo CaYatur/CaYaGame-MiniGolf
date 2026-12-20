@@ -38,7 +38,8 @@ test('koddaki ve sayfadaki her çeviri anahtarı dosyada var', () => {
   const missing = [...keys].filter((k) => !(k in tr));
   assert.deepEqual(missing, []);
   // çoğul ve değişkenli metinler biçimlenebiliyor
-  const SDK = require(path.join(ROOT, 'sdk/v1/cayagame.js'));
+  const sdkPath = process.env.CAYAGAME_SDK || path.join(ROOT, 'sdk/v1/cayagame.js');
+  const SDK = fs.existsSync(sdkPath) ? require(sdkPath) : null;
   if (SDK && SDK._internal) {
     assert.equal(SDK._internal.formatMessage(en['menu.stats'], { rounds: 1, aces: 0 }, 'en'), '1 round · no aces');
     assert.equal(SDK._internal.formatMessage(tr['menu.stats'], { rounds: 3, aces: 2 }, 'tr'), '3 tur · 2 tek vuruş');

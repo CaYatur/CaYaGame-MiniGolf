@@ -126,3 +126,78 @@ test('maç bitince host odaya döner; mesajlar küçük', () => {
   assert.equal(r.nets[1].match, null);
   assert.ok(r.hub.maxMsg < 2000, 'en büyük ileti ' + r.hub.maxMsg);
 });
+
+test('onState önce inFlight kilidini temizler; match kancasında myTurn hemen true olur', () => {
+  const hub = makeHub();
+  const G0 = hub.join('P0', 'Host');
+  const G1 = hub.join('P1', 'Misafir');
+  let sawMyTurnInHook = false;
+  const n0 = new MG.Net(G0, {});
+  const n1 = new MG.Net(G1, {
+    match(m) { if (m && m.current() && m.current().id === 'P1' && n1.myTurn()) sawMyTurnInHook = true; },
+  });
+  n0.enter(); n1.enter(); hub.deliver();
+  n0.startMatch(1); hub.deliver();
+  const msg = n0.shoot(0, 0.3, 0); hub.deliver();
+  assert.ok(n1.inFlight, 'P1 vuruşun uçtuğunu bilmeli');
+  const H = MG.compileHole(MG.HOLES[n0.match.holes[0]]);
+  const res = MG.simulateShot(H, msg.from, 0, 0.3, 0);
+  n0.report(msg, res); hub.deliver(); hub.deliver();
+  assert.equal(sawMyTurnInHook, true, 'durum gelince match kancasında myTurn true olmalı');
+  assert.equal(n1.myTurn(), true);
+});
+
+test('bağlantısı kopan oyuncunun sırası 15 sn, uçuşu 8 sn içinde geçilir; yeniden bağlanınca devam eder', () => {
+  const r = room(2);
+  r.nets[0].startMatch(1); r.hub.deliver();
+  takeTurn(r, 0, 0.25); // P0 vurdu, sıra P1'de
+  assert.equal(r.nets[1].myTurn(), true);
+  // P1 bağlantısı kopar -> 15 sn sonra sıra geçer (60 sn beklemez)
+  r.hub.disconnect('P1');
+  assert.equal(r.nets[0].isConnected('P1'), false);
+  for (let i = 0; i < 16; i++) { r.nets[0].tick(1); r.hub.deliver(); }
+  assert.equal(r.nets[0].match.byId('P1').strokes, 1);
+  assert.equal(r.nets[0].match.current().id, 'P0');
+  // P1 geri bağlanır ve sıra tekrar ona gelince vurabilir
+  r.hub.reconnect('P1'); r.hub.deliver();
+  assert.equal(r.nets[0].isConnected('P1'), true);
+  takeTurn(r, 0, 0.25); // P0
+  assert.equal(r.nets[1].myTurn(), true);
+  // P1 vurur ama sonucu yollamadan bağlantısı kopar -> 8 sn içinde geçilir
+  r.nets[1].shoot(0, 0.25, 0); r.hub.deliver();
+  r.hub.disconnect('P1');
+  for (let i = 0; i < 9; i++) { r.nets[0].tick(1); r.hub.deliver(); }
+  assert.equal(r.nets[0].inFlight, null);
+  assert.equal(r.nets[0].match.current().id, 'P0');
+});
+
+test('ayrılan oyuncu aynı kimlikle geri gelirse sonraki delikte oyuna döner', () => {
+  const r = room(2);
+  r.nets[0].startMatch(1); r.hub.deliver();
+  r.nets[1].dispose(); r.hub.leave('P1'); r.hub.deliver();
+  assert.equal(r.nets[0].match.byId('P1').left, true);
+  // P1 aynı kimlikle geri katılır
+  const G1 = r.hub.join('P1', 'Oyuncu 1');
+  const n1b = new MG.Net(G1, {}); n1b.enter(); r.hub.deliver(); r.hub.deliver();
+  assert.equal(r.nets[0].match.byId('P1').left, false, 'left bayrağı kalkmalı');
+  // 1. deliği P0 bitirir, 2. delikte P1 yeniden oynar
+  r.nets[0].match.nextHole(); r.nets[0].publish(); r.hub.deliver();
+  assert.equal(n1b.match.holeIdx, 1);
+  assert.equal(n1b.match.byId('P1').done, false);
+});
+
+test('eski host sonuç uygulanmadan düşerse yeni host kendi son vuruşunu uygular', () => {
+  const r = room(2);
+  r.nets[0].startMatch(1); r.hub.deliver();
+  takeTurn(r, 0, 0.2); // P0 vurdu -> sıra P1
+  const msg = r.nets[1].shoot(0, 0.25, 0); r.hub.deliver();
+  const H = MG.compileHole(MG.HOLES[r.nets[1].match.holes[0]]);
+  const res = MG.simulateShot(H, msg.from, 0, 0.25, 0);
+  // P1 sonucu yollar ama teslim olmadan host (P0) düşer
+  r.nets[1].report(msg, res);
+  r.nets[0].dispose(); r.hub.leave('P0'); r.hub.deliver(); r.hub.deliver();
+  assert.equal(r.nets[1].isHost, true);
+  assert.equal(r.nets[1].inFlight, null);
+  assert.equal(r.nets[1].match.byId('P1').strokes, 1);
+  assert.equal(r.nets[1].myTurn(), true);
+});

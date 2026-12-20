@@ -129,7 +129,8 @@
     "even": "E",
     "done": "In",
     "left": "Left",
-    "maxStrokes": "Picked up at {n}"
+    "maxStrokes": "Picked up at {n}",
+    "disconnected": "Disconnected"
   },
   "score": {
     "ace": "Hole in one!",
@@ -233,22 +234,70 @@
     "aces": "Holes in one"
   },
   "ach": {
-    "first-hole": { "name": "First hole", "desc": "Finish a hole." },
-    "ace": { "name": "Hole in one", "desc": "Sink the ball with your first stroke." },
-    "eagle": { "name": "Eagle eye", "desc": "Finish a hole 2 under par." },
-    "under-par": { "name": "Under par", "desc": "Finish a full course under par." },
-    "dry-feet": { "name": "Dry feet", "desc": "Finish a full course without a single splash." },
-    "bank-ace": { "name": "Billiards", "desc": "Hole in one after bouncing off at least two walls." },
-    "miller": { "name": "The miller", "desc": "Hole in one on a windmill hole." },
-    "teleport": { "name": "Beam me up", "desc": "Use a teleporter." },
-    "all-courses": { "name": "Four seasons", "desc": "Finish all four courses." },
-    "grand-tour": { "name": "Grand tour", "desc": "Finish all 36 holes in one go." },
-    "daily": { "name": "Every day golf", "desc": "Finish a daily challenge." },
-    "beat-cpu": { "name": "Beat the machine", "desc": "Win against a hard computer opponent." },
-    "party": { "name": "Couch tournament", "desc": "Finish a round with 3 or more people on one device." },
-    "online-win": { "name": "Online champion", "desc": "Win an online round." },
-    "perfect": { "name": "Flawless", "desc": "Finish a full course with par or better on every hole." },
-    "aces-10": { "name": "Ace collector", "desc": "Score 10 holes in one in total." }
+    "first-hole": {
+      "name": "First hole",
+      "desc": "Finish a hole."
+    },
+    "ace": {
+      "name": "Hole in one",
+      "desc": "Sink the ball with your first stroke."
+    },
+    "eagle": {
+      "name": "Eagle eye",
+      "desc": "Finish a hole 2 under par."
+    },
+    "under-par": {
+      "name": "Under par",
+      "desc": "Finish a full course under par."
+    },
+    "dry-feet": {
+      "name": "Dry feet",
+      "desc": "Finish a full course without a single splash."
+    },
+    "bank-ace": {
+      "name": "Billiards",
+      "desc": "Hole in one after bouncing off at least two walls."
+    },
+    "miller": {
+      "name": "The miller",
+      "desc": "Hole in one on a windmill hole."
+    },
+    "teleport": {
+      "name": "Beam me up",
+      "desc": "Use a teleporter."
+    },
+    "all-courses": {
+      "name": "Four seasons",
+      "desc": "Finish all four courses."
+    },
+    "grand-tour": {
+      "name": "Grand tour",
+      "desc": "Finish all 36 holes in one go."
+    },
+    "daily": {
+      "name": "Every day golf",
+      "desc": "Finish a daily challenge."
+    },
+    "beat-cpu": {
+      "name": "Beat the machine",
+      "desc": "Win against a hard computer opponent."
+    },
+    "party": {
+      "name": "Couch tournament",
+      "desc": "Finish a round with 3 or more people on one device."
+    },
+    "online-win": {
+      "name": "Online champion",
+      "desc": "Win an online round."
+    },
+    "perfect": {
+      "name": "Flawless",
+      "desc": "Finish a full course with par or better on every hole."
+    },
+    "aces-10": {
+      "name": "Ace collector",
+      "desc": "Score 10 holes in one in total."
+    }
   },
   "balls": {
     "white": "Classic",
@@ -311,7 +360,11 @@
     "settings": "Round",
     "ball": "Ball",
     "inMatch": "Round in progress. You can watch and join the next round.",
-    "nameFirst": "Type your name first."
+    "nameFirst": "Type your name first.",
+    "report": "Report",
+    "reportPlayer": "Report {name}",
+    "reportError": "Could not send report.",
+    "disconnected": "Disconnected"
   },
   "emote": {
     "title": "Cheer"
@@ -327,6 +380,8 @@
     "playerLeft": "{name} left the round.",
     "timeout": "{name} ran out of time: +1 stroke",
     "ballLocked": "Unlock this ball first.",
-    "newBall": "New ball unlocked: {name}"
+    "newBall": "New ball unlocked: {name}",
+    "playerDisconnected": "{name} disconnected.",
+    "playerReconnected": "{name} reconnected."
   }
 }
