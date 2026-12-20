@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Mini Golf</title>
+<link rel="icon" href="assets/img/icon-64.png">
+<link rel="stylesheet" href="css/style.css">
+<!-- game.cayadev.com üzerinde SDK sitenin kendisinden gelir. Yerelde: depo kökünü sun ve SDK'yı sdk/v1/ altına koy (README). -->
+<script src="/sdk/v1/cayagame.js"></script>
+<script src="js/offline.js"></script>
+<script src="js/util.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/courses.js"></script>
+<script src="js/solutions.js"></script>
+<script src="js/data.js"></script>
+<script src="js/match.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/net.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js" defer></script>
+</head>
+<body>
+<div id="app" class="app">
+  <canvas id="game" class="game-canvas" aria-label="Mini Golf" data-i18n-attr="aria-label:title"></canvas>
+
+  <section id="boot" class="screen center">
+    <div class="loader"><span></span><span></span><span></span></div>
+  </section>
+
+  <!-- Ana menü -->
+  <section id="menu" class="screen" hidden>
+    <div class="menu-wrap">
+      <header class="brand">
+        <img src="assets/img/icon-128.png" alt="" width="64" height="64" class="brand-mark">
+        <div>
+          <h1 data-i18n="title">Mini Golf</h1>
+          <p class="tagline" data-i18n="tagline">Dört parkur, 36 delik, tek sopa.</p>
+        </div>
+        <label class="lang-pick"><span class="sr-only" data-i18n="menu.language">Dil</span><select id="lang"></select></label>
+      </header>
+
+      <div class="me-card card">
+        <span class="me-ball" id="me-ball"></span>
+        <img id="me-avatar" alt="" width="48" height="48">
+        <div class="me-info">
+          <b id="me-name"></b>
+          <small id="me-stats"></small>
+          <div id="guest-name" class="guest-name" hidden>
+            <input id="name-input" maxlength="24" autocomplete="nickname" data-i18n-attr="placeholder:menu.namePlaceholder;aria-label:menu.name">
+            <button id="name-save" class="btn small" data-i18n="menu.saveName">Kaydet</button>
+          </div>
+        </div>
+        <a href="#" id="sign-in" class="pill" hidden data-i18n="signIn">Giriş yap</a>
+      </div>
+
+      <nav class="menu-grid">
+        <button class="tile primary" data-go="single"><b data-i18n="menu.play">Oyna</b><small data-i18n="menu.playHint">Parkur seç</small></button>
+        <button class="tile" data-go="local"><b data-i18n="menu.local">Arkadaşlarla</b><small data-i18n="menu.localHint">Aynı cihazda sırayla</small></button>
+        <button class="tile" data-go="online"><b data-i18n="menu.online">Çevrimiçi oyna</b><small data-i18n="menu.onlineHint">Oda kur ya da katıl</small></button>
+        <button class="tile" data-go="daily"><b data-i18n="menu.daily">Günlük meydan okuma</b><small id="daily-hint" data-i18n="menu.dailyHint">9 delik</small></button>
+        <button class="tile" data-go="practice"><b data-i18n="menu.practice">Antrenman</b><small data-i18n="menu.practiceHint">Sınırsız vuruş</small></button>
+        <button class="tile" data-go="progress"><b data-i18n="menu.progress">Kupalar</b><small data-i18n="menu.progressHint">Başarımlar</small></button>
+        <button class="tile" data-go="help"><b data-i18n="menu.help">Nasıl oynanır</b><small data-i18n="menu.helpHint">Denetimler</small></button>
+        <button class="tile" data-go="settings"><b data-i18n="menu.settings">Ayarlar</b><small data-i18n="menu.settingsHint">Ses, top</small></button>
+      </nav>
+      <p class="hint center" data-i18n="menu.footer">Fare, dokunmatik ya da klavye</p>
+    </div>
+  </section>
+
+  <!-- Tur kurulumu -->
+  <section id="setup" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><button class="icon-btn" data-back aria-label="Geri" data-i18n-attr="aria-label:back">‹</button><h2 id="setup-title" data-i18n="setup.titleSingle">Yeni tur</h2></header>
+      <h3 data-i18n="setup.course">Parkur</h3>
+      <div class="courses" id="course-list"></div>
+      <div class="setup-row">
+        <div>
+          <h3 data-i18n="setup.length">Uzunluk</h3>
+          <div class="seg" id="len-seg"></div>
+        </div>
+        <div id="cpu-box">
+          <h3 data-i18n="setup.opponents">Bilgisayar rakipler</h3>
+          <div class="seg" id="cpu-seg"></div>
+          <div class="seg small-seg" id="level-seg"></div>
+        </div>
+      </div>
+      <div id="players-box" hidden>
+        <h3 data-i18n="setup.players">Oyuncular</h3>
+        <ol class="players-edit" id="players-edit"></ol>
+        <div class="row-btns">
+          <button class="btn ghost" id="add-player" data-i18n="setup.addPlayer">Oyuncu ekle</button>
+          <button class="btn ghost" id="add-cpu" data-i18n="setup.addCpu">Bilgisayar ekle</button>
+        </div>
+      </div>
+      <div class="panel-foot"><button class="btn primary big" id="start-round" data-i18n="setup.start">Başla</button></div>
+    </div>
+  </section>
+
+  <!-- Antrenman: delik seçimi -->
+  <section id="practice" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><button class="icon-btn" data-back aria-label="Geri" data-i18n-attr="aria-label:back">‹</button><h2 data-i18n="practice.title">Antrenman</h2></header>
+      <p class="hint" data-i18n="practice.hint">İstediğin deliği seç.</p>
+      <div id="practice-list" class="hole-grid"></div>
+    </div>
+  </section>
+
+  <!-- Oyun göstergesi -->
+  <section id="hud" class="hud" hidden>
+    <div class="hud-top">
+      <button class="icon-btn" id="pause-btn" aria-label="Duraklat" data-i18n-attr="aria-label:hud.pause">❚❚</button>
+      <div class="hole-info">
+        <b id="hud-hole"></b>
+        <span id="hud-name"></span>
+        <span class="par-pill" id="hud-par"></span>
+      </div>
+      <button class="icon-btn" id="card-btn" aria-label="Skor kartı" data-i18n-attr="aria-label:hud.scorecard">▦</button>
+    </div>
+    <div class="hud-players" id="hud-players"></div>
+    <div class="turn-banner" id="turn-banner" hidden></div>
+    <div class="hud-bottom">
+      <div class="power" id="power" aria-hidden="true"><i id="power-fill"></i></div>
+      <p class="hud-hint" id="hud-hint"></p>
+      <div class="practice-btns" id="practice-btns" hidden>
+        <button class="btn small" id="practice-reset" data-i18n="practice.reset">Başlangıca dön</button>
+        <button class="btn small" id="practice-pick" data-i18n="practice.pick">Başka delik</button>
+      </div>
+      <div class="emotes" id="emotes" hidden></div>
+    </div>
+    <div class="callout" id="callout" hidden></div>
+  </section>
+
+  <!-- Delik sonu -->
+  <section id="hole-end" class="overlay" hidden>
+    <div class="panel small-panel">
+      <h2 id="he-title"></h2>
+      <p class="he-result" id="he-result"></p>
+      <div id="he-card" class="card-wrap"></div>
+      <p class="hint" id="he-auto"></p>
+      <div class="row-btns">
+        <button class="btn ghost" id="he-replay" data-i18n="holeEnd.replay">Tekrarı izle</button>
+        <button class="btn primary" id="he-next" data-i18n="holeEnd.next">Sonraki delik</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Skor kartı -->
+  <section id="card" class="overlay" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><h2 data-i18n="card.title">Skor kartı</h2><button class="icon-btn" id="card-close" aria-label="Kapat" data-i18n-attr="aria-label:close">✕</button></header>
+      <div id="card-table" class="card-wrap"></div>
+    </div>
+  </section>
+
+  <!-- Duraklatma -->
+  <section id="pause" class="overlay" hidden>
+    <div class="panel small-panel">
+      <h2 data-i18n="pause.title">Duraklatıldı</h2>
+      <div class="stack">
+        <button class="btn primary" id="pause-resume" data-i18n="pause.resume">Devam et</button>
+        <button class="btn" id="pause-restart" data-i18n="pause.restart">Deliği baştan oyna</button>
+        <button class="btn" id="pause-settings" data-i18n="menu.settings">Ayarlar</button>
+        <button class="btn danger" id="pause-quit" data-i18n="pause.quit">Turdan çık</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sonuç -->
+  <section id="results" class="screen" hidden>
+    <div class="panel wide">
+      <h2 id="res-title"></h2>
+      <p class="res-sub" id="res-sub"></p>
+      <ol class="standings" id="res-standings"></ol>
+      <div id="res-unlocked" class="unlocked" hidden></div>
+      <div class="row-btns wrap">
+        <button class="btn" id="res-card" data-i18n="results.card">Skor kartı</button>
+        <button class="btn" id="res-replays" data-i18n="results.replays">Tekrarlar</button>
+        <button class="btn" id="res-menu" data-i18n="results.menu">Menü</button>
+        <button class="btn primary" id="res-again" data-i18n="results.again">Yeniden oyna</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tekrar izleme -->
+  <section id="replay-bar" class="replay-bar" hidden>
+    <b id="rp-title"></b>
+    <div class="rp-btns">
+      <button class="icon-btn" id="rp-prev" aria-label="Önceki delik" data-i18n-attr="aria-label:replay.prev">‹</button>
+      <button class="btn small" id="rp-restart" data-i18n="replay.restart">Baştan</button>
+      <button class="btn small" id="rp-speed">1×</button>
+      <button class="icon-btn" id="rp-next" aria-label="Sonraki delik" data-i18n-attr="aria-label:replay.next">›</button>
+      <button class="icon-btn" id="rp-close" aria-label="Kapat" data-i18n-attr="aria-label:close">✕</button>
+    </div>
+  </section>
+
+  <!-- Kupalar -->
+  <section id="progress" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><button class="icon-btn" data-back aria-label="Geri" data-i18n-attr="aria-label:back">‹</button><h2 data-i18n="progress.title">Kupalar</h2></header>
+      <div class="tabs" id="prog-tabs">
+        <button class="tab active" data-tab="ach" data-i18n="progress.achievements">Başarımlar</button>
+        <button class="tab" data-tab="boards" data-i18n="progress.boards">Skor tabloları</button>
+        <button class="tab" data-tab="stats" data-i18n="progress.stats">İstatistik</button>
+        <button class="tab" data-tab="balls" data-i18n="progress.balls">Toplar</button>
+      </div>
+      <div class="tab-body" data-body="ach"><ul class="ach-grid" id="ach-list"></ul></div>
+      <div class="tab-body" data-body="boards" hidden>
+        <div class="seg small-seg" id="board-seg"></div>
+        <ol class="board" id="board-list"></ol>
+      </div>
+      <div class="tab-body" data-body="stats" hidden><dl class="stats" id="stats-list"></dl><div class="row-btns wrap" id="best-replays"></div></div>
+      <div class="tab-body" data-body="balls" hidden><ul class="ball-grid" id="ball-list"></ul></div>
+    </div>
+  </section>
+
+  <!-- Nasıl oynanır -->
+  <section id="help" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><button class="icon-btn" data-back aria-label="Geri" data-i18n-attr="aria-label:back">‹</button><h2 data-i18n="help.title">Nasıl oynanır</h2></header>
+      <div class="help">
+        <p data-i18n="help.goal"></p>
+        <p data-i18n="help.aim"></p>
+        <p data-i18n="help.keys"></p>
+        <p data-i18n="help.turns"></p>
+        <p data-i18n="help.limit"></p>
+        <h3 data-i18n="help.obstacles">Engeller</h3>
+        <ul class="legend">
+          <li><i class="sw sand"></i><span data-i18n="help.sand"></span></li>
+          <li><i class="sw water"></i><span data-i18n="help.water"></span></li>
+          <li><i class="sw slope"></i><span data-i18n="help.slope"></span></li>
+          <li><i class="sw ice"></i><span data-i18n="help.ice"></span></li>
+          <li><i class="sw boost"></i><span data-i18n="help.boost"></span></li>
+          <li><i class="sw mill"></i><span data-i18n="help.mill"></span></li>
+          <li><i class="sw movers"></i><span data-i18n="help.movers"></span></li>
+          <li><i class="sw portal"></i><span data-i18n="help.portal"></span></li>
+          <li><i class="sw bumper"></i><span data-i18n="help.bumper"></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ayarlar -->
+  <section id="settings" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><button class="icon-btn" data-back aria-label="Geri" data-i18n-attr="aria-label:back">‹</button><h2 data-i18n="settings.title">Ayarlar</h2></header>
+      <div class="settings">
+        <label class="set-row"><span data-i18n="settings.sound">Ses</span><input type="checkbox" id="set-sound"></label>
+        <label class="set-row"><span data-i18n="settings.volume">Ses düzeyi</span><input type="range" id="set-volume" min="0" max="100" step="5"></label>
+        <div class="set-row"><span data-i18n="settings.guide">Nişan çizgisi</span><div class="seg small-seg" id="set-guide"></div></div>
+        <p class="hint" data-i18n="settings.guideHint"></p>
+        <label class="set-row"><span data-i18n="settings.names">Adları göster</span><input type="checkbox" id="set-names"></label>
+        <label class="set-row"><span data-i18n="settings.reduced">Hareketi azalt</span><input type="checkbox" id="set-reduced"></label>
+        <label class="set-row"><span data-i18n="settings.vibrate">Titreşim</span><input type="checkbox" id="set-vibrate"></label>
+        <h3 data-i18n="settings.ball">Topun</h3>
+        <ul class="ball-grid" id="set-balls"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Çevrimiçi oda -->
+  <section id="room" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head"><h2 data-i18n="room.title">Çevrimiçi oda</h2></header>
+      <div class="room-code"><span data-i18n="room.code">Oda kodu</span> <b id="room-code"></b> <button class="btn small ghost" id="room-copy" data-i18n="room.copy">Davet bağlantısını kopyala</button></div>
+      <p class="hint" id="room-note"></p>
+      <ul class="room-players" id="room-players"></ul>
+      <div id="room-host-box">
+        <h3 data-i18n="room.settings">Tur</h3>
+        <div class="seg" id="room-course"></div>
+        <div class="seg small-seg" id="room-len"></div>
+      </div>
+      <p class="hint" id="room-cfg-text"></p>
+      <div class="row-btns wrap">
+        <button class="btn ghost" id="room-leave" data-i18n="room.leave">Odadan çık</button>
+        <button class="btn" id="room-ready" data-i18n="room.ready">Hazırım</button>
+        <button class="btn primary" id="room-start" data-i18n="room.start">Turu başlat</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+</body>
+</html>

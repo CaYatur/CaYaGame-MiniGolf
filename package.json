@@ -1,0 +1,15 @@
+{
+  "name": "cayagame-mini-golf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mini Golf: game.cayadev.com için mini golf oyunu (4 parkur, 36 delik, tr+en)",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "solve": "node tools/solve.js",
+    "par": "node tools/par.js",
+    "art": "node tools/make-art.js",
+    "shot": "node tools/shot.js out --sheet --solution"
+  }
+}

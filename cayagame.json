@@ -1,0 +1,385 @@
+{
+  "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
+  "format": 1,
+  "id": "mini-golf",
+  "version": "1.0.0",
+  "name": {
+    "tr": "Mini Golf",
+    "en": "Mini Golf"
+  },
+  "summary": {
+    "tr": "Dört temalı parkurda 36 delik: yel değirmenleri, köprüler, ışınlayıcılar, bilgisayar rakipler ve sırayla vuruşlu çevrimiçi odalar.",
+    "en": "36 holes on four themed courses: windmills, bridges, teleporters, computer opponents and turn-based online rooms."
+  },
+  "descriptionFiles": {
+    "tr": "README.tr.md",
+    "en": "README.en.md"
+  },
+  "genre": "Spor",
+  "tags": [
+    "spor",
+    "golf",
+    "mini golf",
+    "fizik",
+    "çok oyunculu",
+    "sırayla"
+  ],
+  "languages": {
+    "default": "tr",
+    "supported": [
+      "tr",
+      "en"
+    ],
+    "files": "locales/{lang}.json"
+  },
+  "root": ".",
+  "entry": "index.html",
+  "multiplayer": {
+    "mode": "optional",
+    "minPlayers": 2,
+    "maxPlayers": 6,
+    "publicRooms": true,
+    "privateRooms": true,
+    "quickJoin": true,
+    "lobby": "hub",
+    "chat": true,
+    "spectators": true,
+    "lateJoin": true,
+    "modes": [
+      {
+        "id": "course",
+        "name": {
+          "tr": "9 delik",
+          "en": "9 holes"
+        },
+        "maxPlayers": 6
+      },
+      {
+        "id": "front18",
+        "name": {
+          "tr": "18 delik",
+          "en": "18 holes"
+        },
+        "maxPlayers": 6
+      },
+      {
+        "id": "daily",
+        "name": {
+          "tr": "Günlük meydan okuma",
+          "en": "Daily challenge"
+        },
+        "maxPlayers": 6
+      }
+    ]
+  },
+  "identity": {
+    "nameField": true,
+    "avatarField": true,
+    "defaultAvatar": "assets/img/avatar.png"
+  },
+  "leaderboards": [
+    {
+      "id": "meadow",
+      "name": {
+        "tr": "Çayır · en iyi tur",
+        "en": "Meadow · best round"
+      },
+      "order": "asc",
+      "format": "integer",
+      "min": 9,
+      "max": 120
+    },
+    {
+      "id": "beach",
+      "name": {
+        "tr": "Kumsal · en iyi tur",
+        "en": "Beach · best round"
+      },
+      "order": "asc",
+      "format": "integer",
+      "min": 9,
+      "max": 120
+    },
+    {
+      "id": "castle",
+      "name": {
+        "tr": "Kale · en iyi tur",
+        "en": "Castle · best round"
+      },
+      "order": "asc",
+      "format": "integer",
+      "min": 9,
+      "max": 120
+    },
+    {
+      "id": "neon",
+      "name": {
+        "tr": "Neon · en iyi tur",
+        "en": "Neon · best round"
+      },
+      "order": "asc",
+      "format": "integer",
+      "min": 9,
+      "max": 120
+    },
+    {
+      "id": "grand",
+      "name": {
+        "tr": "Büyük tur",
+        "en": "Grand tour"
+      },
+      "order": "asc",
+      "format": "integer",
+      "min": 36,
+      "max": 400
+    },
+    {
+      "id": "aces",
+      "name": {
+        "tr": "Tek vuruş sayısı",
+        "en": "Holes in one"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 100000
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first-hole",
+      "name": {
+        "tr": "İlk delik",
+        "en": "First hole"
+      },
+      "description": {
+        "tr": "Bir deliği bitir.",
+        "en": "Finish a hole."
+      },
+      "hidden": false
+    },
+    {
+      "id": "ace",
+      "name": {
+        "tr": "Tek vuruş",
+        "en": "Hole in one"
+      },
+      "description": {
+        "tr": "Topu ilk vuruşta deliğe sok.",
+        "en": "Sink the ball with your first stroke."
+      },
+      "hidden": false
+    },
+    {
+      "id": "eagle",
+      "name": {
+        "tr": "Kartal gözü",
+        "en": "Eagle eye"
+      },
+      "description": {
+        "tr": "Bir deliği par'ın 2 altında bitir.",
+        "en": "Finish a hole 2 under par."
+      },
+      "hidden": false
+    },
+    {
+      "id": "under-par",
+      "name": {
+        "tr": "Par altı",
+        "en": "Under par"
+      },
+      "description": {
+        "tr": "Bir parkurun tamamını par'ın altında bitir.",
+        "en": "Finish a full course under par."
+      },
+      "hidden": false
+    },
+    {
+      "id": "dry-feet",
+      "name": {
+        "tr": "Kuru ayak",
+        "en": "Dry feet"
+      },
+      "description": {
+        "tr": "Bir parkurun tamamını hiç suya düşmeden bitir.",
+        "en": "Finish a full course without a single splash."
+      },
+      "hidden": false
+    },
+    {
+      "id": "bank-ace",
+      "name": {
+        "tr": "Bilardo",
+        "en": "Billiards"
+      },
+      "description": {
+        "tr": "En az iki duvardan sekip tek vuruşta deliğe gir.",
+        "en": "Hole in one after bouncing off at least two walls."
+      },
+      "hidden": false
+    },
+    {
+      "id": "miller",
+      "name": {
+        "tr": "Değirmenci",
+        "en": "The miller"
+      },
+      "description": {
+        "tr": "Yel değirmeni olan bir delikte tek vuruş yap.",
+        "en": "Hole in one on a windmill hole."
+      },
+      "hidden": true
+    },
+    {
+      "id": "teleport",
+      "name": {
+        "tr": "Işınla beni",
+        "en": "Beam me up"
+      },
+      "description": {
+        "tr": "Bir ışınlayıcı kullan.",
+        "en": "Use a teleporter."
+      },
+      "hidden": false
+    },
+    {
+      "id": "all-courses",
+      "name": {
+        "tr": "Dört mevsim",
+        "en": "Four seasons"
+      },
+      "description": {
+        "tr": "Dört parkuru da bitir.",
+        "en": "Finish all four courses."
+      },
+      "hidden": false
+    },
+    {
+      "id": "grand-tour",
+      "name": {
+        "tr": "Büyük tur",
+        "en": "Grand tour"
+      },
+      "description": {
+        "tr": "36 deliğin hepsini bir seferde bitir.",
+        "en": "Finish all 36 holes in one go."
+      },
+      "hidden": false
+    },
+    {
+      "id": "daily",
+      "name": {
+        "tr": "Her gün golf",
+        "en": "Every day golf"
+      },
+      "description": {
+        "tr": "Bir günlük meydan okumayı bitir.",
+        "en": "Finish a daily challenge."
+      },
+      "hidden": false
+    },
+    {
+      "id": "beat-cpu",
+      "name": {
+        "tr": "Makineyi yen",
+        "en": "Beat the machine"
+      },
+      "description": {
+        "tr": "Zor bilgisayar rakibe karşı kazan.",
+        "en": "Win against a hard computer opponent."
+      },
+      "hidden": false
+    },
+    {
+      "id": "party",
+      "name": {
+        "tr": "Kanepe turnuvası",
+        "en": "Couch tournament"
+      },
+      "description": {
+        "tr": "Aynı cihazda en az 3 kişiyle bir tur bitir.",
+        "en": "Finish a round with 3 or more people on one device."
+      },
+      "hidden": false
+    },
+    {
+      "id": "online-win",
+      "name": {
+        "tr": "Çevrimiçi şampiyon",
+        "en": "Online champion"
+      },
+      "description": {
+        "tr": "Çevrimiçi bir turu kazan.",
+        "en": "Win an online round."
+      },
+      "hidden": false
+    },
+    {
+      "id": "perfect",
+      "name": {
+        "tr": "Kusursuz",
+        "en": "Flawless"
+      },
+      "description": {
+        "tr": "Bir parkurun her deliğini par ya da daha iyisiyle bitir.",
+        "en": "Finish a full course with par or better on every hole."
+      },
+      "hidden": true
+    },
+    {
+      "id": "aces-10",
+      "name": {
+        "tr": "As koleksiyoncusu",
+        "en": "Ace collector"
+      },
+      "description": {
+        "tr": "Toplam 10 tek vuruş yap.",
+        "en": "Score 10 holes in one in total."
+      },
+      "hidden": false
+    }
+  ],
+  "cloudSave": true,
+  "media": {
+    "icon": "assets/img/icon-512.png",
+    "cover": "assets/img/cover.png",
+    "accent": "#22c55e"
+  },
+  "display": {
+    "orientation": "any",
+    "background": "#071016"
+  },
+  "input": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "permissions": [
+    "fullscreen"
+  ],
+  "ageRating": "everyone",
+  "credits": [
+    {
+      "name": "Çağan Turgut (CaYaDev)",
+      "role": {
+        "tr": "Yapım",
+        "en": "Made by"
+      },
+      "url": "https://cayadev.com"
+    },
+    {
+      "name": "Geist font (Vercel, SIL OFL 1.1)",
+      "role": {
+        "tr": "Yazı tipi",
+        "en": "Typeface"
+      },
+      "url": "https://vercel.com/font"
+    }
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/CaYatur/CaYaGame-MiniGolf",
+  "releaseNotes": {
+    "tr": "İlk sürüm: 4 parkur ve 36 delik, gerçekçi fizik, tek oyunculu, bilgisayar rakipler, aynı cihazda sırayla, çevrimiçi odalar, günlük meydan okuma, antrenman, tekrar izleme, 16 başarım ve 6 skor tablosu.",
+    "en": "First release: 4 courses and 36 holes, realistic physics, solo play, computer opponents, pass-and-play, online rooms, daily challenge, practice, replays, 16 achievements and 6 leaderboards."
+  }
+}
