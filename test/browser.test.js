@@ -285,6 +285,16 @@ test('SDK 1.0.3, Bildir düğmesi (oda ve maç içi) ve sekme değiştirme/dön�
     assert.equal(A.$('toast').textContent, 'Bildirim gönderilemedi.');
     A.window.CaYaGame.rooms.report = origReportA;
 
+    // Misafir hazır olmadan oda sahibi başlatamaz
+    assert.equal(A.$('room-start').disabled, true, 'misafir hazır değilken Başlat kapalı olmalı');
+    A.click('room-start');
+    for (let i = 0; i < 6; i++) { A.frame(2); B.frame(2); await sleep(15); }
+    assert.equal(A.$('hud').hidden, true, 'hazır olmayan misafir varken maç başlamamalı');
+    assert.match(A.$('room-note').textContent, /hazır olması gerekiyor/);
+    // Misafir hazır olur
+    B.click('room-ready'); await sleep(60); A.frame(2);
+    assert.equal(A.$('room-start').disabled, false);
+
     // Maçı başlat
     A.click('room-start');
     for (let i = 0; i < 20; i++) { A.frame(2); B.frame(2); await sleep(15); }

@@ -17,6 +17,8 @@ function room(n) {
     nets.push(net);
   }
   nets.forEach((x) => x.enter()); hub.deliver();
+  // Oda sahibi dışındakiler hazır olmadan maç başlamaz: misafirler hazır olur
+  nets.slice(1).forEach((x) => x.setMy('ready', true)); hub.deliver();
   return { hub, nets, shots };
 }
 
@@ -137,6 +139,7 @@ test('onState önce inFlight kilidini temizler; match kancasında myTurn hemen t
     match(m) { if (m && m.current() && m.current().id === 'P1' && n1.myTurn()) sawMyTurnInHook = true; },
   });
   n0.enter(); n1.enter(); hub.deliver();
+  n1.setMy('ready', true); hub.deliver();
   n0.startMatch(1); hub.deliver();
   const msg = n0.shoot(0, 0.3, 0); hub.deliver();
   assert.ok(n1.inFlight, 'P1 vuruşun uçtuğunu bilmeli');
@@ -200,4 +203,33 @@ test('eski host sonuç uygulanmadan düşerse yeni host kendi son vuruşunu uygu
   assert.equal(r.nets[1].inFlight, null);
   assert.equal(r.nets[1].match.byId('P1').strokes, 1);
   assert.equal(r.nets[1].myTurn(), true);
+});
+
+test('hazır olmayan bağlı misafir varken maç başlamaz; kopuk misafir engellemez; started oda özelliği yazılır', async () => {
+  const hub = makeHub();
+  const props = [];
+  const G0 = hub.join('P0', 'Host'); const G1 = hub.join('P1', 'Misafir');
+  G0.rooms.setProps = (p) => { props.push(p); return Promise.resolve({ ok: true }); };
+  const n0 = new MG.Net(G0, {}); const n1 = new MG.Net(G1, {});
+  n0.enter(); n1.enter(); hub.deliver();
+  assert.equal(n0.allReady(), false, 'misafir hazır değil');
+  assert.equal(n0.startMatch(1), false, 'hazır olmayan misafir varken başlamamalı');
+  hub.deliver();
+  assert.equal(n0.match, null);
+  assert.equal(props.length, 0);
+  // bağlantısı kopan misafir hazır olmasa da engellemez
+  hub.disconnect('P1');
+  assert.equal(n0.allReady(), true);
+  hub.reconnect('P1');
+  n1.setMy('ready', true); hub.deliver();
+  assert.equal(n0.allReady(), true);
+  assert.equal(n0.startMatch(1), true);
+  hub.deliver();
+  assert.deepEqual(props, [{ started: true }]);
+  n0.toLobby(); hub.deliver();
+  assert.deepEqual(props, [{ started: true }, { started: false }]);
+  // tek başına (misafir yok) başlatılabilir
+  n1.setMy('ready', false); hub.leave('P1'); hub.deliver();
+  assert.equal(n0.allReady(), true);
+  assert.equal(n0.startMatch(2), true);
 });

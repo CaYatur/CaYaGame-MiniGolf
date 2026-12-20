@@ -351,6 +351,7 @@
     "copy": "Davet bağlantısını kopyala",
     "copied": "Bağlantı kopyalandı",
     "ready": "Hazırım",
+    "allReady": "Başlamak için tüm oyuncuların hazır olması gerekiyor.",
     "notReady": "Hazır değil",
     "start": "Turu başlat",
     "waitHost": "Turu oda sahibi başlatır.",

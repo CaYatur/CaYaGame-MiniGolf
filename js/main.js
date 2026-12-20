@@ -1079,19 +1079,28 @@
     }
     var cfgText = cfg.kind === 'daily' ? t('courses.daily') : t('courses.' + (cfg.course || 'meadow')) + ' · ' + t(cfg.kind === 'front18' ? 'setup.len18' : 'setup.len9');
     $('room-cfg-text').textContent = cfgText;
-    $('room-start').hidden = !isHost; $('room-start').disabled = players.length < 1;
+    var allReady = net.allReady();
+    $('room-start').hidden = !isHost; $('room-start').disabled = players.length < 1 || !allReady;
     $('room-ready').hidden = isHost;
     var me = net.playerState(G.rooms.me);
     $('room-ready').textContent = me.ready ? t('room.notReady') : t('room.ready');
-    $('room-note').textContent = net.match && net.match.phase === 'play' ? t('room.inMatch') : isHost ? (players.length < 2 ? t('room.needPlayers') : '') : t('room.waitHost');
+    $('room-note').textContent = net.match && net.match.phase === 'play' ? t('room.inMatch') : isHost ? (!allReady ? t('room.allReady') : players.length < 2 ? t('room.needPlayers') : '') : t('room.waitHost');
   }
   $('room-copy').addEventListener('click', function () {
     var code = G.rooms.code || '';
     var link = 'https://game.cayadev.com/' + G.i18n.lang + '/play/' + ((G.game && G.game.slug) || 'mini-golf') + '?room=' + code;
     try { navigator.clipboard.writeText(link).then(function () { toast(t('room.copied')); }).catch(function () { toast(link); }); } catch (e) { toast(link); }
   });
-  $('room-ready').addEventListener('click', function () { if (!net) return; sound.play('click'); var r = !net.playerState(G.rooms.me).ready; net.setMy('ready', r); setTimeout(renderRoom, 50); });
-  $('room-start').addEventListener('click', function () { if (!net || !net.isHost) return; sound.unlock(); sound.play('click'); net.setMy('ball', settings.ball); net.startMatch(Date.now() % 100000); });
+  $('room-ready').addEventListener('click', function () { if (!net) return; sound.play('click'); var r = !net.playerState(G.rooms.me).ready; net.setMy('ready', r); syncSiteReady(r); setTimeout(renderRoom, 50); });
+  // Hazır durumu sitenin sosyal menüsü / sunucu ile de eşitlensin
+  function syncSiteReady(v) {
+    var R = G.rooms; if (!R) return;
+    try {
+      var pr = typeof R.setReady === 'function' ? R.setReady(!!v) : typeof R.ready === 'function' ? R.ready(!!v) : null;
+      if (pr && pr.catch) pr.catch(function () {});
+    } catch (e) { /* */ }
+  }
+  $('room-start').addEventListener('click', function () { if (!net || !net.isHost) return; if (!net.allReady()) { renderRoom(); return; } sound.unlock(); sound.play('click'); net.setMy('ball', settings.ball); net.startMatch(Date.now() % 100000); });
   $('room-leave').addEventListener('click', function () { sound.play('click'); leaveRoom(); });
 
   // ------------------------------------------------------------------ başlat

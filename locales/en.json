@@ -351,6 +351,7 @@
     "copy": "Copy invite link",
     "copied": "Link copied",
     "ready": "Ready",
+    "allReady": "All players must be ready to start.",
     "notReady": "Not ready",
     "start": "Start round",
     "waitHost": "The host starts the round.",

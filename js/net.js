@@ -98,9 +98,24 @@
     if (this.hooks.match) this.hooks.match(this.match);
   };
 
-  /** Host: odadaki oyuncularla maç başlatır. */
+  /** Oda özelliği: site "Açık odalar" listesi buna göre Bekliyor / Oyunda ayırır. */
+  Net.prototype.setStarted = function (v) {
+    if (!this.isHost || !this.G.rooms || typeof this.G.rooms.setProps !== 'function') return;
+    try { var pr = this.G.rooms.setProps({ started: !!v }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* */ }
+  };
+
+  /** Oda sahibi dışındaki bağlı (izleyici olmayan) oyuncuların hepsi hazır mı? Kimse yoksa (tek başına) true. */
+  Net.prototype.allReady = function () {
+    var host = this.G.rooms.hostId; var self = this;
+    return (this.G.rooms.players || []).filter(function (p) {
+      return !p.spectator && p.id !== host && p.connected !== false;
+    }).every(function (p) { return !!self.playerState(p.id).ready; });
+  };
+
+  /** Host: odadaki oyuncularla maç başlatır. Herkes hazır değilse başlatmaz. */
   Net.prototype.startMatch = function (seed) {
     if (!this.isHost) return false;
+    if (!this.allReady()) return false;
     var self = this; var cfg = this.cfg || { kind: 'course', course: 'meadow' };
     var players = this.G.rooms.players.filter(function (p) { return p.connected !== false; }).slice(0, MG.D.MAX_PLAYERS).map(function (p) {
       var ps = self.playerState(p.id);
@@ -112,11 +127,12 @@
     this.inFlight = null; this.lastRes = null; this.holeEndClock = 0;
     this.publish();
     this.G.rooms.send({ t: 'start' }, { to: 'all' }).catch(function () {});
+    this.setStarted(true);
     return true;
   };
 
   /** Host: maçı bitirip odaya döner. */
-  Net.prototype.toLobby = function () { if (!this.isHost) return; this.match = null; this.inFlight = null; this.lastRes = null; this.publish(); };
+  Net.prototype.toLobby = function () { if (!this.isHost) return; this.match = null; this.inFlight = null; this.lastRes = null; this.publish(); this.setStarted(false); };
 
   Net.prototype.myTurn = function () { var m = this.match; return Boolean(m && m.phase === 'play' && m.current() && m.current().id === this.me && !this.inFlight); };
 
