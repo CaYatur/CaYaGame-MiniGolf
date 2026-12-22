@@ -562,14 +562,18 @@
     // isim etiketleri ekran düzleminde
     var self = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    var act = balls.filter(function (b) { return b.active && !b.hidden; })[0];
     balls.forEach(function (b) {
       if (b.hidden || !b.label) return;
       var s = self.toScreen(b.x, b.y);
-      ctx.font = '600 11px Geist, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      var w = ctx.measureText(b.label).width + 10;
-      ctx.globalAlpha = (b.alpha == null ? 1 : b.alpha) * 0.9;
-      ctx.fillStyle = 'rgba(2,6,23,0.65)'; roundRect(ctx, s.x - w / 2, s.y - 30, w, 16, 8); ctx.fill();
-      ctx.fillStyle = '#f8fafc'; ctx.fillText(b.label, s.x, s.y - 16.5);
+      // Sırası gelenin etiketinin üstüne başka ad binmesin
+      if (act && b !== act) { var sa = self.toScreen(act.x, act.y); if (Math.abs(sa.x - s.x) < 90 && Math.abs(sa.y - s.y) < 22) return; }
+      // Düz ad etiketi: sırası gelen beyaz, diğerleri koyu
+      ctx.font = '600 13px Geist, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var w = ctx.measureText(b.label).width + 14;
+      ctx.globalAlpha = b.alpha == null ? 1 : Math.max(0.75, b.alpha);
+      ctx.fillStyle = b.active ? '#ffffff' : 'rgba(11,11,13,0.78)'; roundRect(ctx, s.x - w / 2, s.y - 36, w, 20, 3); ctx.fill();
+      ctx.fillStyle = b.active ? '#0b0b0d' : '#ffffff'; ctx.fillText(b.label, s.x, s.y - 25.5);
       ctx.globalAlpha = 1;
     });
   };

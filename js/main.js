@@ -58,9 +58,21 @@
   function resize() {
     var w = window.innerWidth || 1280, h = window.innerHeight || 720;
     var small = h < 520;
-    renderer.inset = { top: small ? 86 : 104, bottom: small ? 40 : 56, left: 12, right: 12 };
+    playInset = { top: small ? 86 : 104, bottom: small ? 40 : 56, left: 12, right: 12 };
+    renderer.inset = sceneInset(w, h);
     renderer.resize(w, h, window.devicePixelRatio || 1);
   }
+  var playInset = null;
+  /** Menüde ve kurulumda delik, düz yüzeyin açıkta bıraktığı alana sığar: geniş ekranda sağ, telefonda üst taraf. */
+  function sceneInset(w, h) {
+    // Telefonda ikiden çok oyuncu gösterge satırını uzatır; delik biraz aşağıdan başlar
+    if (S && S.match && w < 560 && S.match.players.length > 2) return Object.assign({}, playInset, { top: playInset.top + 44 });
+    if (S || (current !== 'menu' && current !== 'setup')) return playInset;
+    if (w <= 700 || (w <= 1000 && h > w)) return { top: 62, bottom: Math.max(0, h - h * 0.27 - w * 0.12), left: 6, right: 6 };
+    var r = $(current).querySelector('.side-wrap').getBoundingClientRect();
+    return { top: 20, bottom: 20, left: Math.min(w * 0.72, r.right + (current === 'setup' ? 110 : 88)), right: 16 };
+  }
+  function layoutScene() { if (!playInset) return; renderer.inset = sceneInset(renderer.w, renderer.h); renderer.fit(); }
   window.addEventListener('resize', resize);
 
   function vibrate(ms) { if (settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* */ } }
@@ -71,6 +83,7 @@
   function show(id) {
     SCREENS.forEach(function (s) { $(s).hidden = s !== id; });
     current = id;
+    layoutScene();
     if (id === 'menu') { renderMe(); startDemo(); }
   }
   function overlay(id, on) { $(id).hidden = !on; }
@@ -107,7 +120,7 @@
     if (!G.player.signedIn && document.activeElement !== $('name-input')) $('name-input').value = G.player.name || '';
     $('me-ball').style.background = ballColor(settings.ball);
     var day = U.dayKey(); var db = profile.best['daily:' + day];
-    $('daily-hint').textContent = db ? t('daily.best', { score: db }) : t('menu.dailyHint');
+    $('daily-hint').textContent = db ? t('daily.best', { score: db }) : '';
   }
   $('sign-in').addEventListener('click', function (e) { e.preventDefault(); G.ui.signIn(); });
   $('name-save').addEventListener('click', function () {
@@ -150,7 +163,7 @@
   function seg(node, items, value, onPick) {
     clear(node);
     items.forEach(function (it) {
-      node.appendChild(el('button', { type: 'button', class: it.id === value ? 'on' : '', text: it.label, onclick: function () { sound.play('click'); onPick(it.id); } }));
+      node.appendChild(el('button', { type: 'button', class: 'seg-btn' + (it.id === value ? ' on' : ''), 'aria-pressed': String(it.id === value), text: it.label, onclick: function () { sound.play('click'); onPick(it.id); } }));
     });
   }
   function renderSetup() {
@@ -159,19 +172,18 @@
     var list = $('course-list'); clear(list);
     MG.COURSES.forEach(function (c) {
       var cv = el('canvas', { width: 320, height: 200 });
-      var best = profile.best[c.id];
-      var b = el('button', { type: 'button', class: 'course' + (st.course === c.id ? ' on' : ''), onclick: function () { sound.play('click'); st.course = c.id; renderSetup(); } }, [
-        cv,
-        el('span', { class: 'meta' }, [
-          el('b', { text: t('courses.' + c.id) }),
-          el('small', { text: t('courses.' + c.id + 'Desc') }),
-          el('small', { text: t('setup.par', { par: c.par }) + ' · ' + t('setup.holesCount', { n: c.holes.length }) }),
-          el('small', { class: 'best', text: best ? t('setup.best', { score: best }) : t('setup.noBest') }),
-        ]),
+      var b = el('button', { type: 'button', class: 'course' + (st.course === c.id ? ' on' : ''), 'aria-pressed': String(st.course === c.id), onclick: function () { sound.play('click'); st.course = c.id; renderSetup(); } }, [
+        cv, el('span', { text: t('courses.' + c.id) }),
       ]);
       list.appendChild(b);
       thumb(cv, c.holes[0], 320, 200);
+      if (st.course !== c.id) return;
+      // Seçili parkurun bilgisi tek yerde
+      var best = profile.best[c.id]; var info = $('course-info'); clear(info);
+      info.appendChild(el('p', { text: t('courses.' + c.id + 'Desc') }));
+      info.appendChild(el('p', { text: t('setup.par', { par: c.par }) + ' · ' + t('setup.holesCount', { n: c.holes.length }) + ' · ' + (best ? t('setup.best', { score: best }) : t('setup.noBest')) }));
     });
+    if (!S && (!demo || demo.id.split('-')[0] !== st.course)) startDemo(st.course);
     seg($('len-seg'), [{ id: 9, label: t('setup.len9') }, { id: 18, label: t('setup.len18') }, { id: 36, label: t('setup.len36') }], st.len, function (v) { st.len = v; renderSetup(); });
     $('cpu-box').hidden = local; $('players-box').hidden = !local;
     if (!local) {
@@ -190,10 +202,10 @@
           row.push(inp);
         } else {
           row.push(el('span', { class: 'nm', style: { flex: '1' }, text: cpuName(i) }));
-          var ls = el('div', { class: 'seg small-seg' }); seg(ls, D.CPU_LEVELS.map(function (l) { return { id: l, label: t('level.' + l) }; }), p.level, function (v) { p.level = v; renderSetup(); });
+          var ls = el('div', { class: 'seg' }); seg(ls, D.CPU_LEVELS.map(function (l) { return { id: l, label: t('level.' + l) }; }), p.level, function (v) { p.level = v; renderSetup(); });
           row.push(ls);
         }
-        if (st.players.length > 2 || (st.players.length > 1 && p.kind === 'cpu')) row.push(el('button', { type: 'button', class: 'icon-btn', 'aria-label': t('setup.remove'), text: '✕', onclick: function () { st.players.splice(i, 1); renderSetup(); } }));
+        if (st.players.length > 2 || (st.players.length > 1 && p.kind === 'cpu')) row.push(el('button', { type: 'button', class: 'icon-btn', 'aria-label': t('setup.remove'), text: '×', onclick: function () { st.players.splice(i, 1); renderSetup(); } }));
         pe.appendChild(el('li', {}, row));
       });
       $('add-player').disabled = st.players.length >= D.MAX_PLAYERS; $('add-cpu').disabled = st.players.length >= D.MAX_PLAYERS;
@@ -262,6 +274,7 @@
   function loadHole() {
     var m = S.match;
     var def = m.hole();
+    layoutScene();
     S.H = MG.compileHole(def); S.holeLoaded = m.holeIdx; S.clock = 0; S.flight = null; S.cpu = null; S.aim = null; S.preview = null; S.flag = 0; S.trail = null;
     S.replays[m.holeIdx] = S.replays[m.holeIdx] || [];
     renderer.setHole(S.H);
@@ -316,7 +329,7 @@
     updatePower(aim.power);
     S.previewDirty = true;
   }
-  function updatePower(p) { $('power-fill').style.width = Math.round(p * 100) + '%'; }
+  function updatePower(p) { $('power-fill').style.width = Math.round(p * 100) + '%'; $('power-fill').className = p > 0.85 ? 'hot' : ''; }
 
   function computePreview() {
     if (!S || !S.aim || settings.guide === 'off') { if (S) S.preview = null; return; }
@@ -486,7 +499,7 @@
       var pname = p.name || t('guest');
       var chip = el('div', { class: 'chip' + (cur === p && m.phase === 'play' ? ' turn' : '') + (p.done && !p.left ? ' done' : '') + (p.left ? ' left' : '') + (onlineDc ? ' dc' : '') }, [
         el('span', { class: 'me-ball', style: { background: ballColor(p.ball) } }),
-        el('span', { text: pname }),
+        el('span', { class: 'nm', text: pname }),
         el('em', { text: p.left ? t('hud.left') : onlineDc ? t('hud.disconnected') : p.done ? t('hud.done') : t('hud.strokes', { n: p.strokes }) }),
         hasScore && S.kind !== 'practice' ? el('b', { class: 'vs ' + (d < 0 ? 'neg' : d > 0 ? 'pos' : ''), text: vsPar(d) }) : null,
         canReport ? el('button', { type: 'button', class: 'report-btn', 'aria-label': t('room.reportPlayer', { name: pname }), title: t('room.reportPlayer', { name: pname }), text: t('room.report'), onclick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); reportPlayer(p.id); } }) : null,
@@ -506,7 +519,7 @@
     }
     banner.hidden = !txt; banner.textContent = txt;
     var showHint = m.phase === 'play' && cur && cur.kind === 'human' && cur.strokes === 0 && m.holeIdx === 0;
-    $('hud-hint').textContent = showHint ? t('hud.dragHint') + ' · ' + t('hud.keyHint') : '';
+    $('hud-hint').textContent = showHint ? t('hud.dragHint') + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' · ' + t('hud.keyHint')) : '';
     $('hud-hint').hidden = !showHint;
   }
 
@@ -637,6 +650,7 @@
     if (S.newAch.length) { un.appendChild(el('b', { text: t('results.unlocked') + ': ' })); S.newAch.forEach(function (id) { un.appendChild(el('span', { text: t('ach.' + id + '.name') })); }); }
     un.hidden = !S.newAch.length;
     $('res-again').hidden = S.kind === 'online';
+    $('res-menu').classList.toggle('primary', S.kind === 'online');
     $('res-menu').textContent = t(S.kind === 'online' ? 'results.online' : 'results.menu');
     S.ended = true;
     show('results');
@@ -728,12 +742,13 @@
 
   // ------------------------------------------------------------------ menü arka planı (çözüm oynatma)
   var DEMO_HOLES = ['meadow-9', 'beach-3', 'castle-6', 'neon-2', 'meadow-7', 'beach-9', 'castle-9', 'neon-1', 'castle-4', 'neon-9'];
-  function startDemo() {
+  function startDemo(course) {
     if (S) return;
-    var id = DEMO_HOLES[Math.floor(Math.random() * DEMO_HOLES.length)];
+    var pool = DEMO_HOLES.filter(function (h) { return !course || h.indexOf(course + '-') === 0; });
+    var id = pool[Math.floor(Math.random() * pool.length)];
     var shots = (MG.SOLUTIONS && MG.SOLUTIONS[id]) || [];
     var H = MG.compileHole(MG.HOLES[id]);
-    demo = { H: H, id: id, shots: shots.slice(), clock: 0, wait: 1.2, flight: null, ball: { x: H.tee.x, y: H.tee.y }, done: 0 };
+    demo = { H: H, id: id, course: course, shots: shots.slice(), clock: 0, wait: 1.2, flight: null, ball: { x: H.tee.x, y: H.tee.y }, done: 0 };
     renderer.setHole(H); parts.list.length = 0;
   }
   function stopDemo() { demo = null; }
@@ -752,7 +767,7 @@
     }
     d.clock += dt; d.wait -= dt;
     if (d.wait > 0) return;
-    if (!d.shots.length) { if (++d.done > 1) { startDemo(); } else d.wait = 2; return; }
+    if (!d.shots.length) { if (++d.done > 1) { startDemo(d.course); } else d.wait = 2; return; }
     var s = d.shots.shift(); var target = s[2];
     if (d.clock < target) { d.wait = target - d.clock; return; }
     var sim = new MG.Sim(d.H); sim.reset(d.ball.x, d.ball.y, target); sim.shoot(s[0], s[1]);
@@ -986,7 +1001,7 @@
   function disposeNet() { if (net) net.dispose(); net = null; }
   function enterRoom() {
     if (net) return;
-    stopDemo(); S = null;
+    S = null;
     net = new MG.Net(G, {
       match: function (m) { onNetMatch(m); },
       cfg: function () { if (current === 'room') renderRoom(); },
@@ -1078,11 +1093,12 @@
       seg($('room-len'), [{ id: 'course', label: t('setup.len9') }, { id: 'front18', label: t('setup.len18') }], cfg.kind === 'front18' ? 'front18' : 'course', function (v) { if (cfg.kind === 'daily') return; net.setCfg({ kind: v, course: cfg.course || 'meadow' }); renderRoom(); });
     }
     var cfgText = cfg.kind === 'daily' ? t('courses.daily') : t('courses.' + (cfg.course || 'meadow')) + ' · ' + t(cfg.kind === 'front18' ? 'setup.len18' : 'setup.len9');
-    $('room-cfg-text').textContent = cfgText;
+    $('room-cfg-text').textContent = cfgText; $('room-cfg-text').hidden = isHost;
     var allReady = net.allReady();
     $('room-start').hidden = !isHost; $('room-start').disabled = players.length < 1 || !allReady;
     $('room-ready').hidden = isHost;
     var me = net.playerState(G.rooms.me);
+    $('room-ready').classList.toggle('primary', !me.ready);
     $('room-ready').textContent = me.ready ? t('room.notReady') : t('room.ready');
     $('room-note').textContent = net.match && net.match.phase === 'play' ? t('room.inMatch') : isHost ? (!allReady ? t('room.allReady') : players.length < 2 ? t('room.needPlayers') : '') : t('room.waitHost');
   }
